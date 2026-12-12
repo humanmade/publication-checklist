@@ -22,7 +22,8 @@ async function waitForCheckStatus( page, checkId, status, timeout = 6000 ) {
 			return results?.[ checkId ]?.status === status;
 		},
 		{ checkId, status },
-		{ timeout }
+		// Leave time for the 250 ms debounced subscriber between store reads.
+		{ timeout, polling: 500 }
 	);
 }
 
@@ -300,18 +301,33 @@ test.describe( 'Live publication checks', () => {
 		expect( result.message ).toMatch( /Author assigned: \d+/ );
 	} );
 
-	test( 'PHP-live check without fields does not poll the server while idle', async ( {
+	test( 'Idle checks neither poll the server nor replace unchanged live results', async ( {
 		page,
 	} ) => {
 		const requests = trackCheckRequests( page );
 
 		await waitForCheckStatus( page, 'no-fields-check', 'info', 15000 );
 
-		// The check's own result dispatch is a store change; it must not
-		// trigger another request.
+		// Replacing the map with an equal one still notifies subscribers
+		// and schedules the next check, even without a network request.
+		const results = await page.evaluateHandle( () =>
+			window.wp.data
+				.select( 'altis/publication-checklist' )
+				.getLiveResults()
+		);
 		requests.count = 0;
 		await page.waitForTimeout( 3000 );
 		expect( requests.count ).toBe( 0 );
+		expect(
+			await results.evaluate(
+				( previous ) =>
+					previous ===
+					window.wp.data
+						.select( 'altis/publication-checklist' )
+						.getLiveResults()
+			)
+		).toBe( true );
+		await results.dispose();
 
 		// A real edit still re-runs the check.
 		await setTitle( page, 'Some new title' );

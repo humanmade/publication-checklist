@@ -100,7 +100,7 @@ const actions = {
 	/**
 	 * Set live results, replacing the entire live map.
 	 *
-	 * Called by the subscriber each debounce tick with the full result set.
+	 * Called by the subscriber when the full result set changes.
 	 * This is a replace, not a merge — the subscriber owns the full picture.
 	 *
 	 * @param {Object} map - Live results map keyed by check id.
