@@ -270,7 +270,11 @@ export function startSubscriber() {
 		if ( thisGeneration !== generation ) {
 			return;
 		}
-		dispatch( STORE_NAME ).setLiveResults( liveResults );
+		// Dispatching schedules this subscriber again. Let the editor go
+		// idle when checks return fresh objects with the same values.
+		if ( ! isEqual( liveResults, select( STORE_NAME ).getLiveResults() ) ) {
+			dispatch( STORE_NAME ).setLiveResults( liveResults );
+		}
 	}, 250 );
 
 	// Counter for saved-results requests, so a slow response can't overwrite a newer one.
